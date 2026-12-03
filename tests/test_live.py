@@ -267,7 +267,8 @@ def test_remaining_features(http, keys):
     assert http.patch(f"/api/leads/{lead['id']}", headers=ag(keys, pid), json={"stage": "bogus"}).status_code == 422
     # eval harness (baseline vs gated) on a seeded brand
     assert http.post("/api/evals", headers=ag(keys, asha)).json()["started"]
-    ev = wait(lambda: http.get("/api/evals", headers=founder).json(), timeout=240, every=8, what="eval report")
+    ev = wait(lambda: (e := http.get("/api/evals", headers=founder).json()) and e.get("status") != "running" and e, timeout=300, every=8, what="eval report")
+    assert "error" not in ev, ev
     metrics = {r["metric"] for r in ev["table"]}
     assert {"voice", "violations", "pass rate %"} <= metrics and ev["n"] >= 1
 

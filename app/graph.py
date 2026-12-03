@@ -221,10 +221,19 @@ _pool = ThreadPoolExecutor(max_workers=int(os.getenv("RUN_WORKERS", "2")))
 _resume_lock = threading.Lock()
 
 
+def _logged(fn, *args):
+    """Background jobs must never fail silently (ThreadPoolExecutor swallows exceptions)."""
+    try:
+        return fn(*args)
+    except Exception:
+        log.exception("background job %s failed", getattr(fn, "__name__", fn))
+        raise
+
+
 def dispatch(fn, *args):
     if os.getenv("RUN_SYNC") == "1":  # tests: run inline
         return fn(*args)
-    _pool.submit(fn, *args)
+    _pool.submit(_logged, fn, *args)
 
 
 def _invoke(tenant_id: str, run_id: str, payload):

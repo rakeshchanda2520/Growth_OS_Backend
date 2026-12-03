@@ -226,6 +226,17 @@ def _pct(rows, side, vkey):
     return round(100 * ok / max(1, len(rows)))
 
 
+def run_eval_job(tenant_id: str) -> dict:
+    """Background entry point: a failed eval is recorded (and shown in the UI) instead of vanishing."""
+    f = db.DATA_DIR / f"eval_{tenant_id}.json"
+    f.write_text(json.dumps({"status": "running", "created": time.time()}))
+    try:
+        return run_eval(tenant_id)
+    except Exception as e:
+        f.write_text(json.dumps({"status": "failed", "created": time.time(), "error": f"{type(e).__name__}: {e}"[:400]}))
+        raise
+
+
 def latest_eval(tenant_id: str) -> dict | None:
     f = db.DATA_DIR / f"eval_{tenant_id}.json"
     return json.loads(f.read_text()) if f.exists() else None

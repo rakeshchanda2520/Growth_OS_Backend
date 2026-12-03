@@ -691,7 +691,7 @@ def events(c: Ctx = Depends(auth)):
 def run_eval(c: Ctx = Depends(agency)):
     if not db.latest_brief(c.tid):
         raise HTTPException(400, "no Strategy Brief yet")
-    graph.dispatch(quality.run_eval, c.tid)
+    graph.dispatch(quality.run_eval_job, c.tid)
     return {"started": True}
 
 
