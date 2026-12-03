@@ -253,3 +253,17 @@ def test_reset_founder_key():
     assert c.get("/api/me", headers=old).status_code == 401           # old key revoked immediately
     assert c.get("/api/me", headers={"X-API-Key": new}).json()["id"] == tid
     assert any(e["kind"] == "key_reset" for e in c.get("/api/events", headers=ag).json())
+
+
+def test_openrouter_json_mode_mentions_json(monkeypatch):
+    from app import llm
+    sent = {}
+
+    class R:
+        status_code = 200
+        def json(self):
+            return {"choices": [{"message": {"content": '{"ok": true}'}}]}
+    monkeypatch.setattr(llm.httpx, "post", lambda url, json, **k: (sent.update(json), R())[1])
+    p = llm.OpenRouter({"openrouter_key": "k"}, "openai/gpt-4o-mini")
+    assert p.chat([{"role": "user", "content": "Reply with JSON only."}], json_mode=True) == '{"ok": true}'
+    assert any("json" in m["content"] for m in sent["messages"])  # OpenAI rejects json_object without lowercase 'json'

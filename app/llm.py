@@ -41,6 +41,8 @@ class OpenRouter:
         body = {"model": self.model, "messages": messages, "temperature": 0.7}
         if json_mode:
             body["response_format"] = {"type": "json_object"}
+            if not any("json" in m["content"] for m in messages):  # OpenAI requires the lowercase word
+                body["messages"] = [*messages, {"role": "system", "content": "Respond with valid json only."}]
         r = httpx.post(f"{OPENROUTER}/chat/completions", json=body, timeout=300,
                        headers={"Authorization": f"Bearer {self.key}", "X-Title": "Growth OS"})
         if r.status_code in (401, 403):
