@@ -229,7 +229,8 @@ def leadgen(ctx: dict, leads: list[dict], min_score: int, cycle: str, feedback: 
         if tier:
             drafts.append({"service": "leadgen", "kind": "outreach", "channel": ch.key, "theme": tier,
                            "body": clip(str(r.get("message") or fallback["message"]), ch.dm_limit),
-                           "limit": ch.dm_limit, "lead_id": lead["id"], "degraded": not ok, "_score": score})
+                           "limit": ch.dm_limit, "lead_id": lead["id"], "degraded": not ok, "_score": score,
+                           "recipient": f"{lead.get('name')} ({lead.get('title')} at {lead.get('company')})"})
     drafts.sort(key=lambda d: -d.pop("_score"))  # hot leads first
     return updates, drafts
 
@@ -252,7 +253,8 @@ def reply(ctx: dict, lead: dict, their_reply: str) -> dict:
             'No hard sell. JSON: {"message": "..."}')
     out, ok = ask_json(_system("outbound SDR", ctx), user, fallback)
     return {"service": "leadgen", "kind": "meeting_proposal", "channel": ch.key, "theme": "replied",
-            "body": clip(str(out["message"]), 1000), "limit": 1000, "lead_id": lead["id"], "degraded": not ok}
+            "body": clip(str(out["message"]), 1000), "limit": 1000, "lead_id": lead["id"], "degraded": not ok,
+            "recipient": f"{lead.get('name')} ({lead.get('title')} at {lead.get('company')})"}
 
 
 # ---- Summary for the human approver ----------------------------------------------------------

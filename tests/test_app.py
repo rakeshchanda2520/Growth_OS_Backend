@@ -267,3 +267,10 @@ def test_openrouter_json_mode_mentions_json(monkeypatch):
     p = llm.OpenRouter({"openrouter_key": "k"}, "openai/gpt-4o-mini")
     assert p.chat([{"role": "user", "content": "Reply with JSON only."}], json_mode=True) == '{"ok": true}'
     assert any("json" in m["content"] for m in sent["messages"])  # OpenAI rejects json_object without lowercase 'json'
+
+
+def test_placeholders_never_reach_the_founder():
+    p = quality.validate_policy({})
+    for bad in ("Hi [PERSON_NAME], congrats!", "Hey {{first_name}}, quick q", "Hi <Name>, saw your post"):
+        assert any("placeholder" in v for v in quality.guardrails(bad, "outreach", 300, p, [], [])), bad
+    assert quality.guardrails("Hi Dana, congrats on the Series B [link in bio]", "outreach", 300, p, [], []) == []

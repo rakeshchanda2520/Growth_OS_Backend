@@ -18,6 +18,7 @@ RUBRIC = ["voice", "brand_fit", "specificity", "hook", "claims", "human"]
 AI_CLICHES = ["delve", "in today's fast-paced", "game-changer", "game changer", "unlock the power",
               "navigate the landscape", "it's important to note", "elevate your", "tapestry", "revolutionize",
               "in conclusion", "synergy", "let that sink in", "here's the thing:", "buckle up"]
+PLACEHOLDER = re.compile(r"\[[A-Z][A-Z_ ]{2,}\]|\{\{?\s*\w+\s*\}?\}|(?i:<(?:first ?name|name|company|person)>)")
 EMOJI = re.compile("[\U0001F300-\U0001FAFF☀-➿\U0001F000-\U0001F2FF]")
 DEFAULT_POLICY = {"deny_terms": [], "deny_patterns": [], "allow_topics": [],
                   "rules": {"no_promotional": True, "no_competitor_mentions": True, "max_hashtags": 3, "no_emojis": False}}
@@ -55,6 +56,8 @@ def guardrails(text: str, kind: str, limit: int, policy: dict, competitors: list
     if rules.get("no_emojis") and EMOJI.search(text):
         v.append("contains emojis")
     v += [f"AI cliché: {c}" for c in AI_CLICHES if c in low]
+    if PLACEHOLDER.search(text):  # "[PERSON_NAME]", "{{first_name}}", "<Company>": never send a template
+        v.append(f"unfilled placeholder: {PLACEHOLDER.search(text).group(0)}")
     if len(text) > limit:
         v.append(f"over {limit} characters")
     if kind == "post" and any(SequenceMatcher(None, low, p.lower()).ratio() > 0.75 for p in past):
@@ -105,8 +108,10 @@ def critic(text: str, kind: str, ctx: dict) -> tuple[dict, bool]:
 
 def revise(text: str, draft: dict, violations: list[str], feedback: str, ctx: dict) -> tuple[str, bool]:
     from .agents import _system  # shared system prompt with brief + policy + lessons
+    to = f"It is a message to {draft['recipient']}; address them by first name. " if draft.get("recipient") else ""
     user = (f"Rewrite this {draft['kind']} for {draft['channel']} (max {draft['limit']} characters). Keep the idea and "
-            f"the founder's voice. Fix ALL of these:\n- " + "\n- ".join(violations + ([feedback] if feedback else [])) +
+            f"the founder's voice. {to}Never leave placeholders like [NAME]. Fix ALL of these:\n- "
+            + "\n- ".join(violations + ([feedback] if feedback else [])) +
             f"\nDRAFT:\n{text}\n" + 'JSON: {"body": "..."}')
     out, ok = ask_json(_system("senior editor", ctx), user, {"body": ""})
     body = str(out.get("body") or "").strip()
