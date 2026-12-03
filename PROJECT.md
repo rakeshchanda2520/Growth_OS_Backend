@@ -122,7 +122,7 @@ The project ships as **two independent repositories**:
 | Plugin | **Content** | One week of posts per channel, matching the cadence, each tagged with a theme |
 | Plugin | **Lead Gen** | Filters and scores leads, assigns a tier, and drafts personalised first-touch DMs (`outreach` items) |
 | Funnel | **Reply** | When a lead replies, drafts a `meeting_proposal` |
-| Bar-raiser | **Guardrail Checker** | Deterministic checks: deny terms, deny regex patterns, hashtag limit, emojis, competitor names, channel length, AI clichés (the "de-AI" check), and similarity to past posts (the repetition check) |
+| Bar-raiser | **Guardrail Checker** | Deterministic checks: deny terms, deny regex patterns, hashtag limit, emojis, competitor names, channel length, AI clichés (the "de-AI" check), similarity to past posts (the repetition check), and unfilled placeholders such as `[PERSON_NAME]`. For DMs, name and company slots are first filled from the lead record, so a template can never be sent. |
 | Bar-raiser | **Critic** (LLM judge) | Scores each draft 1–10 on voice, brand fit, specificity, hook, claims and human-ness, plus personalisation for outreach. Also flags promotional tone. |
 | Bar-raiser | **Claim Checker** | Deterministic: any figure in a draft that isn't in the brief or the founder's profile is a violation, so invented numbers are blocked. Durations and clock times are exempt. Testing on gemma4:e2b showed the LLM judge was too unreliable to block on: it flagged real proof points. Its claims score is now advisory only. |
 | Bar-raiser | **Reviser** | Rewrites any draft that has violations or an average score below 8, using the critic's feedback. Up to 2 revisions. |
