@@ -293,3 +293,11 @@ def test_invented_figures_are_cut_not_the_whole_post():
     assert v == [] and "25%" not in kept and "9 hospitals" in kept
     short = "Teams cut delays by 25% in a month."
     assert quality._drop_invented_figures(short, d, p, [], [], ctx)[1] == ["unsupported number: 25"]
+
+
+def test_saving_ai_settings_never_wipes_the_env_key(monkeypatch):
+    from app import llm
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-env-key-1234")
+    v = c.put("/api/admin/llm", headers=ADMIN, json={"provider": "openrouter", "model": "openai/gpt-4o-mini"}).json()
+    assert v["openrouter_key_set"] and llm.config()["openrouter_key"] == "sk-or-env-key-1234"
+    c.put("/api/admin/llm", headers=ADMIN, json={"provider": "mock", "clear_key": True})

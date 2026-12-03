@@ -80,7 +80,9 @@ def config() -> dict:
            "openrouter_key": os.getenv("OPENROUTER_API_KEY", ""),
            "judge_provider": os.getenv("LLM_JUDGE_PROVIDER", ""), "judge_model": os.getenv("LLM_JUDGE_MODEL", "")}
     saved = db.get_setting("llm") or {}
-    cfg.update({k: v for k, v in saved.items() if k in cfg and v is not None})
+    # empty saved values never override the server's env (saving the form without retyping the key must
+    # not wipe an OPENROUTER_API_KEY configured on the host)
+    cfg.update({k: v for k, v in saved.items() if k in cfg and v not in (None, "")})
     return cfg
 
 
