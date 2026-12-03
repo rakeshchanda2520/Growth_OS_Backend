@@ -95,7 +95,7 @@ def plan(ctx: dict, services: list[str], goal: str, feedback: str) -> str:
             f"Services: {services}. Tie it to the strategic priorities.{_feedback(feedback)}\n"
             'JSON: {"plan": "..."}')
     out, _ = ask_json(_system("campaign supervisor", ctx), user, fallback)
-    return str(out["plan"])
+    return _no_slots(str(out["plan"]))
 
 
 # ---- Brand plugin -----------------------------------------------------------------------------
@@ -272,7 +272,12 @@ def summarize(ctx: dict, cycle: str, kit: dict | None, items: list[dict], errors
             f"Sample: {(pending[0]['body'][:300] if pending else '-')}\n"
             'JSON: {"summary": "..."}')
     out, ok = ask_json(_system("account manager", ctx), user, {"summary": facts})
-    return str(out["summary"]) if ok else facts
+    return _no_slots(str(out["summary"])) if ok else facts
+
+
+def _no_slots(text: str) -> str:
+    """Drop template slots like '[ADDRESS]' a model leaves in founder-facing plans and summaries."""
+    return re.sub(r"\s*\[[A-Z][A-Z_ ]{2,}\]", "", text)
 
 
 # ---- Learning Agent: founder edits/rejections -> lessons in later prompts ---------------------
