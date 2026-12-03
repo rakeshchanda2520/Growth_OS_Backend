@@ -47,7 +47,9 @@ class OpenRouter:
             raise RuntimeError("OpenRouter rejected the API key. Check it in Settings → AI model.")
         if r.status_code >= 400:  # surface OpenRouter's own reason (credits, model id, ...); the key is never in it
             try:
-                reason = r.json().get("error", {}).get("message") or r.text
+                err = r.json().get("error", {})
+                raw = (err.get("metadata") or {}).get("raw", "")  # the upstream provider's own message
+                reason = " | ".join(filter(None, [err.get("message"), str(raw)])) or r.text
             except ValueError:
                 reason = r.text
             raise RuntimeError(f"OpenRouter error {r.status_code} for model {self.model}: {str(reason)[:300]}")
