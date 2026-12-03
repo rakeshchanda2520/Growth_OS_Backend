@@ -43,8 +43,14 @@ class OpenRouter:
             body["response_format"] = {"type": "json_object"}
             if not any("json" in m["content"] for m in messages):  # OpenAI requires the lowercase word
                 body["messages"] = [*messages, {"role": "system", "content": "Respond with valid json only."}]
-        r = httpx.post(f"{OPENROUTER}/chat/completions", json=body, timeout=300,
-                       headers={"Authorization": f"Bearer {self.key}", "X-Title": "Growth OS"})
+        for attempt in range(4):  # 429 / "credits ... in-flight" 402 clear once concurrent requests settle
+            r = httpx.post(f"{OPENROUTER}/chat/completions", json=body, timeout=300,
+                           headers={"Authorization": f"Bearer {self.key}", "X-Title": "Growth OS"})
+            transient = r.status_code == 429 or (r.status_code == 402 and "in-flight" in r.text)
+            if not transient or attempt == 3:
+                break
+            log.warning("OpenRouter %s (transient), retrying in %ss", r.status_code, 4 * (attempt + 1))
+            time.sleep(4 * (attempt + 1))
         if r.status_code in (401, 403):
             raise RuntimeError("OpenRouter rejected the API key. Check it in Settings → AI model.")
         if r.status_code >= 400:  # surface OpenRouter's own reason (credits, model id, ...); the key is never in it

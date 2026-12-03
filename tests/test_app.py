@@ -301,3 +301,20 @@ def test_saving_ai_settings_never_wipes_the_env_key(monkeypatch):
     v = c.put("/api/admin/llm", headers=ADMIN, json={"provider": "openrouter", "model": "openai/gpt-4o-mini"}).json()
     assert v["openrouter_key_set"] and llm.config()["openrouter_key"] == "sk-or-env-key-1234"
     c.put("/api/admin/llm", headers=ADMIN, json={"provider": "mock", "clear_key": True})
+
+
+def test_openrouter_retries_transient_credit_errors(monkeypatch):
+    from app import llm
+    calls = []
+
+    class R:
+        def __init__(self, code, text, data=None):
+            self.status_code, self.text, self._d = code, text, data
+        def json(self):
+            return self._d or {"error": {"message": self.text}}
+    seq = [R(402, "would exceed your available credits given your current in-flight requests"),
+           R(200, "", {"choices": [{"message": {"content": '{"ok": true}'}}]})]
+    monkeypatch.setattr(llm.httpx, "post", lambda *a, **k: (calls.append(1), seq.pop(0))[1])
+    monkeypatch.setattr(llm.time, "sleep", lambda s: None)
+    assert llm.OpenRouter({"openrouter_key": "k"}, "m").chat([{"role": "user", "content": "json"}], json_mode=True) == '{"ok": true}'
+    assert len(calls) == 2
