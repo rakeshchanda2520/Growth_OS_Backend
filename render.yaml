@@ -15,8 +15,10 @@ services:
         generateValue: true
       - key: LLM_PROVIDER           # Ollama can't run on Render; the agency can switch models in the UI
         value: openrouter
-      - key: LLM_MODEL
-        value: openai/gpt-4o-mini
+      - key: LLM_MODEL              # free model: no OpenRouter credits needed (free tier has daily request limits)
+        value: nvidia/nemotron-3.5-super-vl:free
+      - key: OPENROUTER_FALLBACKS   # tried in order if the main model is rate-limited or down
+        value: baidu/ernie-5.5-flash-preview:free,google/gemma-4-31b-it:free
       - key: OPENROUTER_API_KEY     # you paste this when creating the Blueprint (never committed)
         sync: false
       - key: SEED_DEMO              # 3 demo clients on boot

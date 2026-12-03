@@ -39,6 +39,9 @@ class OpenRouter:
 
     def chat(self, messages: list[dict], json_mode: bool = False) -> str:
         body = {"model": self.model, "messages": messages, "temperature": 0.7}
+        fallbacks = [m.strip() for m in os.getenv("OPENROUTER_FALLBACKS", "").split(",") if m.strip() and m.strip() != self.model]
+        if fallbacks:  # OpenRouter routes to the next model when one is down or rate-limited (free models often are)
+            body["models"] = [self.model, *fallbacks]
         if json_mode:
             body["response_format"] = {"type": "json_object"}
             if not any("json" in m["content"] for m in messages):  # OpenAI requires the lowercase word

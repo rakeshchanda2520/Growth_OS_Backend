@@ -323,3 +323,17 @@ def test_openrouter_retries_transient_credit_errors(monkeypatch):
 def test_blocked_company_page_message_is_about_the_company():
     n = sources.parse("https://www.linkedin.com/company/acme/", 999, "")["note"]
     assert "company page" in n and "personal" not in n
+
+
+def test_openrouter_fallback_models(monkeypatch):
+    from app import llm
+    sent = {}
+
+    class R:
+        status_code, text = 200, ""
+        def json(self):
+            return {"choices": [{"message": {"content": "{}"}}]}
+    monkeypatch.setattr(llm.httpx, "post", lambda url, json, **k: (sent.update(json), R())[1])
+    monkeypatch.setenv("OPENROUTER_FALLBACKS", "b/free:free, a/main:free ,")
+    llm.OpenRouter({"openrouter_key": "k"}, "a/main:free").chat([{"role": "user", "content": "json"}])
+    assert sent["models"] == ["a/main:free", "b/free:free"]
