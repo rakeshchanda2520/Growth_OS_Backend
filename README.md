@@ -2,7 +2,7 @@
 
 FastAPI + LangGraph multi-agent API for Growth OS. An agency uses it to run content marketing, personal branding and outbound lead generation for busy founders. Every client is a separate tenant. Nothing goes out without the founder's approval.
 
-The full design is in `PROJECT.md`.
+The full design is in `PROJECT.md`. The system architecture is in [`ARCHITECTURE.md`](ARCHITECTURE.md). Step-by-step local and online run and test instructions are in [`RUN.md`](RUN.md).
 
 ## Run
 
