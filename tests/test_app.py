@@ -274,3 +274,10 @@ def test_placeholders_never_reach_the_founder():
     for bad in ("Hi [PERSON_NAME], congrats!", "Hey {{first_name}}, quick q", "Hi <Name>, saw your post"):
         assert any("placeholder" in v for v in quality.guardrails(bad, "outreach", 300, p, [], [])), bad
     assert quality.guardrails("Hi Dana, congrats on the Series B [link in bio]", "outreach", 300, p, [], []) == []
+
+
+def test_name_slots_are_filled_from_the_lead():
+    d = {"first_name": "Dana", "company": "Northwind"}
+    assert quality.fill_slots("Hi [PERSON_NAME], congrats [COMPANY] on the raise", d) == "Hi Dana, congrats Northwind on the raise"
+    assert quality.fill_slots("Hey {{first_name}}!", d) == "Hey Dana!"
+    assert quality.fill_slots("Hi [PERSON_NAME]", {}) == "Hi [PERSON_NAME]"  # unknown recipient -> guardrail blocks it

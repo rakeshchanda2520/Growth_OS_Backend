@@ -129,11 +129,24 @@ def unsupported_numbers(text: str, ctx: dict) -> list[str]:
     return sorted({n for n in re.findall(num + not_a_claim, text, re.I) if n not in nums and len(n) > 1})
 
 
+NAME_SLOT = re.compile(r"\[(?:PERSON_?NAME|FIRST_?NAME|NAME|RECIPIENT|LEAD_?NAME|CONTACT)\]|\{\{?\s*(?:first_?name|name)\s*\}?\}|<(?:first ?name|name|person)>", re.I)
+COMPANY_SLOT = re.compile(r"\[(?:COMPANY|COMPANY_?NAME|ORG)\]|\{\{?\s*company\s*\}?\}|<company>", re.I)
+
+
+def fill_slots(text: str, draft: dict) -> str:
+    """Models (or provider-side redaction) sometimes write 'Hi [PERSON_NAME]'. We know who it's for: fill it in."""
+    if draft.get("first_name"):
+        text = NAME_SLOT.sub(draft["first_name"], text)
+    if draft.get("company"):
+        text = COMPANY_SLOT.sub(draft["company"], text)
+    return text
+
+
 def gate(draft: dict, ctx: dict, past: list[str]) -> dict:
     """Run one draft through guardrails + critic + reviser. Returns the draft with status pending|blocked."""
     policy = ctx.get("policy") or DEFAULT_POLICY
     competitors = (ctx.get("brief") or {}).get("competitors", [])
-    body, degraded, revisions = draft["body"], bool(draft.get("degraded")), 0
+    body, degraded, revisions = fill_slots(draft["body"], draft), bool(draft.get("degraded")), 0
     while True:
         violations = guardrails(body, draft["kind"], draft["limit"], policy, competitors, past)
         review, ok = critic(body, draft["kind"], ctx)
@@ -146,7 +159,7 @@ def gate(draft: dict, ctx: dict, past: list[str]) -> dict:
             break
         revisions += 1
         new, ok = revise(body, draft, violations, review["feedback"], ctx)
-        body = new if ok else sanitize(body, policy, competitors, draft["limit"])
+        body = fill_slots(new, draft) if ok else sanitize(body, policy, competitors, draft["limit"])
         degraded = degraded or not ok
     return {**draft, "body": body, "score": score, "scores": {**review["scores"], "revisions": revisions},
             "violations": violations, "degraded": degraded, "status": "blocked" if violations else "pending",
