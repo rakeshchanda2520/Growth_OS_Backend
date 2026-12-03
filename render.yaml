@@ -1,0 +1,29 @@
+# Render Blueprint: one-click deploy of the Growth OS API.
+# Render dashboard -> New -> Blueprint -> pick this repo (or open the "Deploy to Render" link in README.md).
+services:
+  - type: web
+    name: growth-os-backend
+    runtime: python
+    plan: free                      # free instances sleep after ~15 min idle (first request then takes ~50 s)
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/meta
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: ADMIN_KEY              # agency console key; Render generates a strong one (see Environment tab)
+        generateValue: true
+      - key: LLM_PROVIDER           # Ollama can't run on Render; the agency can switch models in the UI
+        value: openrouter
+      - key: LLM_MODEL
+        value: openai/gpt-4o-mini
+      - key: OPENROUTER_API_KEY     # you paste this when creating the Blueprint (never committed)
+        sync: false
+      - key: SEED_DEMO              # 3 demo clients on boot
+        value: "1"
+      - key: DEMO_LOGIN             # one-click demo accounts on the sign-in page: demo deployments only
+        value: "1"
+      - key: RUN_WORKERS
+        value: "2"
+# ponytail: free plan has no persistent disk, so SQLite (and UI-saved settings) reset on each deploy/restart
+# and the demo re-seeds. For real clients: add a disk (paid) with GROWTH_DATA=/var/data, or move to Postgres.
