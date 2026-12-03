@@ -318,3 +318,8 @@ def test_openrouter_retries_transient_credit_errors(monkeypatch):
     monkeypatch.setattr(llm.time, "sleep", lambda s: None)
     assert llm.OpenRouter({"openrouter_key": "k"}, "m").chat([{"role": "user", "content": "json"}], json_mode=True) == '{"ok": true}'
     assert len(calls) == 2
+
+
+def test_blocked_company_page_message_is_about_the_company():
+    n = sources.parse("https://www.linkedin.com/company/acme/", 999, "")["note"]
+    assert "company page" in n and "personal" not in n

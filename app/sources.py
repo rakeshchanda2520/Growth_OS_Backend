@@ -91,8 +91,11 @@ def parse(url: str, status: int, page: str) -> dict:
     elif host.endswith("x.com") or host.endswith("twitter.com"):
         out["source"] = "x"
     if status in (401, 403, 429, 999) or "authwall" in url or (out["source"] == "linkedin_profile" and not meta):
-        return {**out, "blocked": True, "note": BLOCKED_NOTE if "linkedin" in out["source"] else
-                f"This site didn't allow an automated read (HTTP {status}). Paste the key text below instead."}
+        note = (BLOCKED_NOTE if out["source"] == "linkedin_profile" else
+                "LinkedIn didn't let us read this company page right now. Try again later, or paste its About text and a few posts below."
+                if out["source"] == "linkedin_company" else
+                f"This site didn't allow an automated read (HTTP {status}). Paste the key text below instead.")
+        return {**out, "blocked": True, "note": note}
     if status >= 400:
         return {**out, "blocked": True, "note": f"The page returned an error (HTTP {status}). Check the link."}
 
