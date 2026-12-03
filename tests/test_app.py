@@ -281,3 +281,15 @@ def test_name_slots_are_filled_from_the_lead():
     assert quality.fill_slots("Hi [PERSON_NAME], congrats [COMPANY] on the raise", d) == "Hi Dana, congrats Northwind on the raise"
     assert quality.fill_slots("Hey {{first_name}}!", d) == "Hey Dana!"
     assert quality.fill_slots("Hi [PERSON_NAME]", {}) == "Hi [PERSON_NAME]"  # unknown recipient -> guardrail blocks it
+
+
+def test_invented_figures_are_cut_not_the_whole_post():
+    p = quality.validate_policy({})
+    ctx = {"brief": {"proof_points": ["Live in 9 hospitals"]}, "tenant": {"profile": {}}}
+    d = {"kind": "post", "limit": 3000}
+    body = ("Bed flow is a logistics problem, not a clinical one. We now run in 9 hospitals. "
+            "Teams cut delays by 25% in a month. The fix starts with how discharge is planned. What would you change first?")
+    kept, v = quality._drop_invented_figures(body, d, p, [], [], ctx)
+    assert v == [] and "25%" not in kept and "9 hospitals" in kept
+    short = "Teams cut delays by 25% in a month."
+    assert quality._drop_invented_figures(short, d, p, [], [], ctx)[1] == ["unsupported number: 25"]

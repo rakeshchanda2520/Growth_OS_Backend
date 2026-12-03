@@ -142,6 +142,19 @@ def fill_slots(text: str, draft: dict) -> str:
     return text
 
 
+def _drop_invented_figures(body: str, draft: dict, policy: dict, competitors: list, past: list, ctx: dict):
+    """Last-resort claim fix: remove only the sentences that carry an invented figure. Keep the draft if what's
+    left is clean and still substantial; otherwise it stays blocked (an invented number never reaches the founder)."""
+    bad = set(unsupported_numbers(body, ctx))
+    sentences = re.split(r"(?<=[.!?])\s+", body.strip())
+    kept = " ".join(s for s in sentences if not any(re.search(rf"(?<![\w#:]){re.escape(n)}(?![\d])", s) for n in bad))
+    v = guardrails(kept, draft["kind"], draft["limit"], policy, competitors, past)
+    v += [f"unsupported number: {n}" for n in unsupported_numbers(kept, ctx)]
+    if kept and not v and len(kept) >= 0.5 * len(body) and len(kept) >= 60:
+        return kept, []
+    return body, [f"unsupported number: {n}" for n in sorted(bad)]
+
+
 def gate(draft: dict, ctx: dict, past: list[str]) -> dict:
     """Run one draft through guardrails + critic + reviser. Returns the draft with status pending|blocked."""
     policy = ctx.get("policy") or DEFAULT_POLICY
@@ -161,6 +174,8 @@ def gate(draft: dict, ctx: dict, past: list[str]) -> dict:
         new, ok = revise(body, draft, violations, review["feedback"], ctx)
         body = fill_slots(new, draft) if ok else sanitize(body, policy, competitors, draft["limit"])
         degraded = degraded or not ok
+    if violations and all(v.startswith("unsupported number") for v in violations):
+        body, violations = _drop_invented_figures(body, draft, policy, competitors, past, ctx)
     return {**draft, "body": body, "score": score, "scores": {**review["scores"], "revisions": revisions},
             "violations": violations, "degraded": degraded, "status": "blocked" if violations else "pending",
             "feedback": review["feedback"]}
